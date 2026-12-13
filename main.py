@@ -166,17 +166,8 @@ async def main(page: ft.Page):
             text_input.value = ""
             page.update()
 
-    connect_btn = ft.Button(
-        content=ft.Text("Conectar"),
-        icon=ft.Icons.WIFI,
-        on_click=connect_tv,
-    )
-    confirm_pin_btn = ft.Button(
-        content=ft.Text("Confirmar PIN"),
-        icon=ft.Icons.CHECK,
-        on_click=confirm_pin,
-        visible=False,
-    )
+    connect_btn = ft.Button(content=ft.Text("Conectar"), icon=ft.Icons.WIFI, on_click=connect_tv)
+    confirm_pin_btn = ft.Button(content=ft.Text("Confirmar PIN"), icon=ft.Icons.CHECK, on_click=confirm_pin, visible=False)
     text_input = ft.TextField(label="Enviar texto para a TV", expand=True, on_submit=send_text)
     send_text_btn = ft.IconButton(icon=ft.Icons.SEND, on_click=send_text)
 
@@ -189,58 +180,26 @@ async def main(page: ft.Page):
             ft.Row(
                 alignment=ft.MainAxisAlignment.SPACE_EVENLY,
                 controls=[
-                    ft.IconButton(
-                        icon=ft.Icons.POWER_SETTINGS_NEW,
-                        icon_color=ft.Colors.RED,
-                        icon_size=32,
-                        on_click=lambda _: send_key("POWER"),
-                    ),
-                    ft.IconButton(
-                        icon=ft.Icons.HOME,
-                        icon_size=32,
-                        on_click=lambda _: send_key("HOME"),
-                    ),
-                    ft.IconButton(
-                        icon=ft.Icons.ARROW_BACK,
-                        icon_size=32,
-                        on_click=lambda _: send_key("BACK"),
-                    ),
+                    ft.IconButton(icon=ft.Icons.POWER_SETTINGS_NEW, icon_color=ft.Colors.RED, icon_size=32, on_click=lambda _: send_key("POWER")),
+                    ft.IconButton(icon=ft.Icons.HOME, icon_size=32, on_click=lambda _: send_key("HOME")),
+                    ft.IconButton(icon=ft.Icons.ARROW_BACK, icon_size=32, on_click=lambda _: send_key("BACK")),
                 ],
             ),
             ft.Column(
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 spacing=5,
                 controls=[
-                    ft.IconButton(
-                        icon=ft.Icons.KEYBOARD_ARROW_UP,
-                        icon_size=40,
-                        on_click=lambda _: send_key("DPAD_UP"),
-                    ),
+                    ft.IconButton(icon=ft.Icons.KEYBOARD_ARROW_UP, icon_size=40, on_click=lambda _: send_key("DPAD_UP")),
                     ft.Row(
                         alignment=ft.MainAxisAlignment.CENTER,
                         spacing=20,
                         controls=[
-                            ft.IconButton(
-                                icon=ft.Icons.KEYBOARD_ARROW_LEFT,
-                                icon_size=40,
-                                on_click=lambda _: send_key("DPAD_LEFT"),
-                            ),
-                            ft.Button(
-                                content=ft.Text("OK"),
-                                on_click=lambda _: send_key("DPAD_CENTER"),
-                            ),
-                            ft.IconButton(
-                                icon=ft.Icons.KEYBOARD_ARROW_RIGHT,
-                                icon_size=40,
-                                on_click=lambda _: send_key("DPAD_RIGHT"),
-                            ),
+                            ft.IconButton(icon=ft.Icons.KEYBOARD_ARROW_LEFT, icon_size=40, on_click=lambda _: send_key("DPAD_LEFT")),
+                            ft.Button(content=ft.Text("OK"), on_click=lambda _: send_key("DPAD_CENTER")),
+                            ft.IconButton(icon=ft.Icons.KEYBOARD_ARROW_RIGHT, icon_size=40, on_click=lambda _: send_key("DPAD_RIGHT")),
                         ],
                     ),
-                    ft.IconButton(
-                        icon=ft.Icons.KEYBOARD_ARROW_DOWN,
-                        icon_size=40,
-                        on_click=lambda _: send_key("DPAD_DOWN"),
-                    ),
+                    ft.IconButton(icon=ft.Icons.KEYBOARD_ARROW_DOWN, icon_size=40, on_click=lambda _: send_key("DPAD_DOWN")),
                 ],
             ),
             ft.Row(
@@ -250,22 +209,41 @@ async def main(page: ft.Page):
                         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                         controls=[
                             ft.Text("Volume"),
-                            ft.IconButton(
-                                icon=ft.Icons.VOLUME_UP,
-                                on_click=lambda _: send_key("VOLUME_UP"),
-                            ),
-                            ft.IconButton(
-                                icon=ft.Icons.VOLUME_MUTE,
-                                on_click=lambda _: send_key("VOLUME_MUTE"),
-                            ),
-                            ft.IconButton(
-                                icon=ft.Icons.VOLUME_DOWN,
-                                on_click=lambda _: send_key("VOLUME_DOWN"),
-                            ),
+                            ft.IconButton(icon=ft.Icons.VOLUME_UP, on_click=lambda _: send_key("VOLUME_UP")),
+                            ft.IconButton(icon=ft.Icons.VOLUME_MUTE, on_click=lambda _: send_key("VOLUME_MUTE")),
+                            ft.IconButton(icon=ft.Icons.VOLUME_DOWN, on_click=lambda _: send_key("VOLUME_DOWN")),
                         ],
                     ),
                     ft.Column(
                         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                         controls=[
                             ft.Text("Canais"),
-                            ft.IconButton(
+                            ft.IconButton(icon=ft.Icons.ADD, on_click=lambda _: send_key("CHANNEL_UP")),
+                            ft.Text("CH"),
+                            ft.IconButton(icon=ft.Icons.REMOVE, on_click=lambda _: send_key("CHANNEL_DOWN")),
+                        ],
+                    ),
+                ],
+            ),
+            ft.Row(controls=[text_input, send_text_btn]),
+            ft.Row(
+                alignment=ft.MainAxisAlignment.SPACE_EVENLY,
+                controls=[
+                    ft.OutlinedButton(content=ft.Text("YouTube"), on_click=lambda _: launch_app("youtube.com")),
+                    ft.OutlinedButton(content=ft.Text("Netflix"), on_click=lambda _: launch_app("netflix.com")),
+                ],
+            ),
+        ],
+    )
+
+    page.add(
+        status_text,
+        ft.Row(controls=[tv_dropdown]),
+        ft.Row(controls=[ip_input, connect_btn]),
+        ft.Row(controls=[pin_input, confirm_pin_btn]),
+        controls_container,
+    )
+
+
+if __name__ == "__main__":
+    ft.run(main)
