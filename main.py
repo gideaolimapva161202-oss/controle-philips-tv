@@ -1,3 +1,4 @@
+import asyncio
 import os
 from pathlib import Path
 import flet as ft
@@ -36,6 +37,7 @@ async def main(page: ft.Page):
 
     remote: AndroidTVRemote | None = None
     discovered_tvs: dict[str, str] = {}
+    loop = asyncio.get_running_loop()
 
     status_text = ft.Text("Procurando TVs na rede Wi-Fi...", color=ft.Colors.AMBER)
     tv_dropdown = ft.Dropdown(label="Selecione a TV ou digite o IP", expand=True, options=[])
@@ -47,7 +49,7 @@ async def main(page: ft.Page):
         capitalization=ft.TextCapitalization.CHARACTERS,
     )
 
-    def on_tv_found(name: str, ip: str):
+    def update_ui_tv_found(name: str, ip: str):
         if ip not in discovered_tvs.values():
             discovered_tvs[name] = ip
             tv_dropdown.options.append(ft.dropdown.Option(key=ip, text=f"{name} ({ip})"))
@@ -56,6 +58,9 @@ async def main(page: ft.Page):
             status_text.value = f"TV encontrada: {name} ({ip})"
             status_text.color = ft.Colors.GREEN
             page.update()
+
+    def on_tv_found(name: str, ip: str):
+        loop.call_soon_threadsafe(update_ui_tv_found, name, ip)
 
     def on_dropdown_change(e):
         if tv_dropdown.value:
@@ -152,7 +157,11 @@ async def main(page: ft.Page):
             text_input.value = ""
             page.update()
 
-    connect_btn = ft.Button(content=ft.Text("Conectar"), icon=ft.Icons.WIFI, on_click=connect_tv)
+    connect_btn = ft.Button(
+        content=ft.Text("Conectar"),
+        icon=ft.Icons.WIFI,
+        on_click=connect_tv,
+    )
     confirm_pin_btn = ft.Button(
         content=ft.Text("Confirmar PIN"),
         icon=ft.Icons.CHECK,
@@ -256,7 +265,3 @@ async def main(page: ft.Page):
                             ),
                             ft.Text("CH"),
                             ft.IconButton(
-                                icon=ft.Icons.REMOVE,
-                                on_click=lambda _: send_key("CHANNEL_DOWN"),
-                            ),
-                        ],
