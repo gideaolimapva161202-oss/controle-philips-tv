@@ -9,37 +9,11 @@ jobs:
   build-apk:
     runs-on: ubuntu-latest
     steps:
-      - name: Baixar código do repositório
+      - name: Checkout repository
         uses: actions/checkout@v6
 
-      - name: Configurar Python
-        uses: actions/setup-python@v6
+      - name: Build Flet APK
+        uses: flet-dev/flet-build-action@v1
         with:
-          python-version: '3.11'
-
-      - name: Configurar Java (JDK 17)
-        uses: actions/setup-java@v6
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - name: Configurar Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: 'stable'
-
-      - name: Instalar Flet e dependências
-        run: |
-          python -m pip install --upgrade pip
-          pip install flet
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-
-      - name: Compilar APK
-        run: flet build apk
-
-      - name: Disponibilizar APK para download
-        uses: actions/upload-artifact@v7
-        with:
-          name: app-controle-remoto-apk
-          path: build/apk/*.apk
-          archive: false
+          target: apk
+          artifact-name: app-controle-remoto-apk
