@@ -1,0 +1,19 @@
+[project]
+name = "controle-philips-tv"
+version = "0.1.0"
+description = "Controle Remoto para TV Philips Android via Wi-Fi"
+requires-python = ">=3.11"
+dependencies = [
+    "flet",
+    "androidtvremote2",
+]
+
+[tool.flet]
+org = "com.controle.philips"
+product = "Controle Philips TV"
+
+[tool.flet.android.permission]
+"android.permission.INTERNET" = true
+"android.permission.ACCESS_NETWORK_STATE" = true
+"android.permission.ACCESS_WIFI_STATE" = true
+"android.permission.CHANGE_WIFI_MULTICAST_STATE" = true
