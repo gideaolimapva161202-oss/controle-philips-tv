@@ -70,7 +70,15 @@ async def main(page: ft.Page):
     tv_dropdown.on_change = on_dropdown_change
 
     zc = Zeroconf()
-    ServiceBrowser(zc, "_androidtvremote2._tcp.local.", TVListener(on_tv_found))
+    browser = ServiceBrowser(zc, "_androidtvremote2._tcp.local.", TVListener(on_tv_found))
+
+    async def on_disconnect(e):
+        browser.cancel()
+        zc.close()
+        if remote:
+            remote.disconnect()
+
+    page.on_disconnect = on_disconnect
 
     async def connect_tv(e):
         nonlocal remote
@@ -121,7 +129,7 @@ async def main(page: ft.Page):
         if not remote or not pin_input.value:
             return
         try:
-            await remote.async_finish_pairing(pin_input.value.strip())
+            await remote.async_finish_pairing(pin_input.value.strip().upper())
             await remote.async_connect()
             status_text.value = "Pareado e conectado!"
             status_text.color = ft.Colors.GREEN
@@ -141,6 +149,7 @@ async def main(page: ft.Page):
             except ConnectionClosed:
                 status_text.value = "Conexão perdida. Conecte novamente."
                 status_text.color = ft.Colors.RED
+                controls_container.visible = False
                 page.update()
 
     def launch_app(deep_link: str):
@@ -259,9 +268,4 @@ async def main(page: ft.Page):
                         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                         controls=[
                             ft.Text("Canais"),
-                            ft.IconButton(
-                                icon=ft.Icons.ADD,
-                                on_click=lambda _: send_key("CHANNEL_UP"),
-                            ),
-                            ft.Text("CH"),
                             ft.IconButton(
