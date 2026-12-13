@@ -6,6 +6,7 @@ requires-python = ">=3.11"
 dependencies = [
     "flet",
     "androidtvremote2",
+    "zeroconf",
 ]
 
 [tool.flet]
