@@ -1,0 +1,5 @@
+flet>=0.25.0
+androidtvremote2>=0.2.2
+cryptography>=42.0.0
+protobuf>=4.25.0
+zeroconf>=0.132.2
