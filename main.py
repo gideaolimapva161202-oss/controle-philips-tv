@@ -13,10 +13,8 @@ class TVListener(ServiceListener):
     def add_service(self, zc: Zeroconf, type_: str, name: str) -> None:
         try:
             info = zc.get_service_info(type_, name)
-            if info:
-                addresses = info.parsed_addresses()
-                if addresses:
-                    self.on_found(name.split(".")[0], addresses[0])
+            if info and info.parsed_addresses():
+                self.on_found(name.split(".")[0], info.parsed_addresses()[0])
         except Exception:
             pass
 
@@ -45,12 +43,7 @@ async def main(page: ft.Page):
     status_text = ft.Text("Procurando TVs na rede Wi-Fi...", color=ft.Colors.AMBER)
     tv_dropdown = ft.Dropdown(label="Selecione a TV ou digite o IP", expand=True, options=[])
     ip_input = ft.TextField(label="IP da TV (ex: 192.168.1.50)", expand=True)
-    pin_input = ft.TextField(
-        label="Código PIN exibido na TV",
-        visible=False,
-        keyboard_type=ft.KeyboardType.TEXT,
-        capitalization=ft.TextCapitalization.CHARACTERS,
-    )
+    pin_input = ft.TextField(label="Código PIN exibido na TV", visible=False, keyboard_type=ft.KeyboardType.TEXT, capitalization=ft.TextCapitalization.CHARACTERS)
 
     def update_ui_tv_found(name: str, ip: str):
         if ip not in discovered_tvs.values():
@@ -72,14 +65,12 @@ async def main(page: ft.Page):
 
     tv_dropdown.on_change = on_dropdown_change
 
-    zc = None
-    browser = None
+    zc, browser = None, None
     try:
         zc = Zeroconf()
         browser = ServiceBrowser(zc, "_androidtvremote2._tcp.local.", TVListener(on_tv_found))
     except Exception:
         status_text.value = "Digite o IP da TV manualmente."
-        status_text.color = ft.Colors.AMBER
 
     async def on_disconnect(e):
         try:
@@ -110,17 +101,8 @@ async def main(page: ft.Page):
 
         try:
             if remote:
-                try:
-                    remote.disconnect()
-                except Exception:
-                    pass
-
-            remote = AndroidTVRemote(
-                client_name="Controle Philips Flet",
-                certfile=cert_file,
-                keyfile=key_file,
-                host=ip,
-            )
+                remote.disconnect()
+            remote = AndroidTVRemote(client_name="Controle Philips Flet", certfile=cert_file, keyfile=key_file, host=ip)
             await remote.async_generate_cert_if_missing()
             await asyncio.wait_for(remote.async_connect(), timeout=10.0)
             status_text.value = "Conectado com sucesso!"
@@ -139,13 +121,13 @@ async def main(page: ft.Page):
                 status_text.value = "Tempo esgotado no pareamento. Verifique se a TV está ligada."
                 status_text.color = ft.Colors.RED
             except Exception as erro:
-                status_text.value = f"Falha no pareamento: {erro}"
+                status_text.value = f"Falha ao parear: {erro}"
                 status_text.color = ft.Colors.RED
         except asyncio.TimeoutError:
-            status_text.value = "Tempo esgotado: a TV não respondeu. Verifique o IP e o Wi-Fi."
+            status_text.value = "Tempo esgotado: a TV não respondeu. Verifique se ela está ligada."
             status_text.color = ft.Colors.RED
         except CannotConnect as erro:
-            status_text.value = f"Não foi possível alcançar a TV: {erro}"
+            status_text.value = f"TV inacessível: {erro}"
             status_text.color = ft.Colors.RED
         except Exception as erro:
             status_text.value = f"Falha ao conectar: {erro}"
@@ -156,19 +138,12 @@ async def main(page: ft.Page):
 
     async def confirm_pin(e):
         if not remote or not pin_input.value:
-            status_text.value = "Digite o código PIN antes de confirmar."
-            status_text.color = ft.Colors.RED
-            page.update()
             return
-
         confirm_pin_btn.disabled = True
         status_text.value = "Validando PIN..."
-        status_text.color = ft.Colors.AMBER
         page.update()
-
         try:
-            pin_code = pin_input.value.strip().upper()
-            await asyncio.wait_for(remote.async_finish_pairing(pin_code), timeout=10.0)
+            await asyncio.wait_for(remote.async_finish_pairing(pin_input.value.strip().upper()), timeout=10.0)
             await asyncio.wait_for(remote.async_connect(), timeout=10.0)
             status_text.value = "Pareado e conectado!"
             status_text.color = ft.Colors.GREEN
@@ -176,7 +151,7 @@ async def main(page: ft.Page):
             confirm_pin_btn.visible = False
             controls_container.visible = True
         except asyncio.TimeoutError:
-            status_text.value = "Tempo esgotado ao confirmar o PIN."
+            status_text.value = "Tempo esgotado ao confirmar PIN."
             status_text.color = ft.Colors.RED
         except Exception as ex:
             status_text.value = f"PIN inválido ou erro: {ex}"
@@ -194,10 +169,6 @@ async def main(page: ft.Page):
                 status_text.color = ft.Colors.RED
                 controls_container.visible = False
                 page.update()
-            except Exception as ex:
-                status_text.value = f"Erro ao enviar comando: {ex}"
-                status_text.color = ft.Colors.RED
-                page.update()
 
     def launch_app(deep_link: str):
         if remote:
@@ -205,19 +176,13 @@ async def main(page: ft.Page):
                 remote.send_launch_app_command(deep_link)
             except Exception as ex:
                 status_text.value = f"Erro ao abrir app: {ex}"
-                status_text.color = ft.Colors.RED
                 page.update()
 
     def send_text(e):
         if remote and text_input.value:
-            try:
-                remote.send_text(text_input.value)
-                text_input.value = ""
-                page.update()
-            except Exception as ex:
-                status_text.value = f"Erro ao enviar texto: {ex}"
-                status_text.color = ft.Colors.RED
-                page.update()
+            remote.send_text(text_input.value)
+            text_input.value = ""
+            page.update()
 
     connect_btn = ft.Button(content=ft.Text("Conectar"), icon=ft.Icons.WIFI, on_click=connect_tv)
     confirm_pin_btn = ft.Button(content=ft.Text("Confirmar PIN"), icon=ft.Icons.CHECK, on_click=confirm_pin, visible=False)
@@ -230,25 +195,33 @@ async def main(page: ft.Page):
         spacing=15,
         controls=[
             ft.Divider(),
-            ft.Row(
-                alignment=ft.MainAxisAlignment.SPACE_EVENLY,
-                controls=[
-                    ft.IconButton(icon=ft.Icons.POWER_SETTINGS_NEW, icon_color=ft.Colors.RED, icon_size=32, on_click=lambda _: send_key("POWER")),
-                    ft.IconButton(icon=ft.Icons.HOME, icon_size=32, on_click=lambda _: send_key("HOME")),
-                    ft.IconButton(icon=ft.Icons.ARROW_BACK, icon_size=32, on_click=lambda _: send_key("BACK")),
-                ],
-            ),
-            ft.Column(
-                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                spacing=5,
-                controls=[
-                    ft.IconButton(icon=ft.Icons.KEYBOARD_ARROW_UP, icon_size=40, on_click=lambda _: send_key("DPAD_UP")),
-                    ft.Row(
-                        alignment=ft.MainAxisAlignment.CENTER,
-                        spacing=20,
-                        controls=[
-                            ft.IconButton(icon=ft.Icons.KEYBOARD_ARROW_LEFT, icon_size=40, on_click=lambda _: send_key("DPAD_LEFT")),
-                            ft.Button(content=ft.Text("OK"), on_click=lambda _: send_key("DPAD_CENTER")),
-                            ft.IconButton(icon=ft.Icons.KEYBOARD_ARROW_RIGHT, icon_size=40, on_click=lambda _: send_key("DPAD_RIGHT")),
-                        ],
-                    ),
+            ft.Row(alignment=ft.MainAxisAlignment.SPACE_EVENLY, controls=[
+                ft.IconButton(icon=ft.Icons.POWER_SETTINGS_NEW, icon_color=ft.Colors.RED, icon_size=32, on_click=lambda _: send_key("POWER")),
+                ft.IconButton(icon=ft.Icons.HOME, icon_size=32, on_click=lambda _: send_key("HOME")),
+                ft.IconButton(icon=ft.Icons.ARROW_BACK, icon_size=32, on_click=lambda _: send_key("BACK")),
+            ]),
+            ft.Column(horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=5, controls=[
+                ft.IconButton(icon=ft.Icons.KEYBOARD_ARROW_UP, icon_size=40, on_click=lambda _: send_key("DPAD_UP")),
+                ft.Row(alignment=ft.MainAxisAlignment.CENTER, spacing=20, controls=[
+                    ft.IconButton(icon=ft.Icons.KEYBOARD_ARROW_LEFT, icon_size=40, on_click=lambda _: send_key("DPAD_LEFT")),
+                    ft.Button(content=ft.Text("OK"), on_click=lambda _: send_key("DPAD_CENTER")),
+                    ft.IconButton(icon=ft.Icons.KEYBOARD_ARROW_RIGHT, icon_size=40, on_click=lambda _: send_key("DPAD_RIGHT")),
+                ]),
+                ft.IconButton(icon=ft.Icons.KEYBOARD_ARROW_DOWN, icon_size=40, on_click=lambda _: send_key("DPAD_DOWN")),
+            ]),
+            ft.Row(alignment=ft.MainAxisAlignment.SPACE_EVENLY, controls=[
+                ft.Column(horizontal_alignment=ft.CrossAxisAlignment.CENTER, controls=[
+                    ft.Text("Volume"),
+                    ft.IconButton(icon=ft.Icons.VOLUME_UP, on_click=lambda _: send_key("VOLUME_UP")),
+                    ft.IconButton(icon=ft.Icons.VOLUME_MUTE, on_click=lambda _: send_key("VOLUME_MUTE")),
+                    ft.IconButton(icon=ft.Icons.VOLUME_DOWN, on_click=lambda _: send_key("VOLUME_DOWN")),
+                ]),
+                ft.Column(horizontal_alignment=ft.CrossAxisAlignment.CENTER, controls=[
+                    ft.Text("Canais"),
+                    ft.IconButton(icon=ft.Icons.ADD, on_click=lambda _: send_key("CHANNEL_UP")),
+                    ft.Text("CH"),
+                    ft.IconButton(icon=ft.Icons.REMOVE, on_click=lambda _: send_key("CHANNEL_DOWN")),
+                ]),
+            ]),
+            ft.Row(controls=[text_input, send_text_btn]),
+            ft.Row(alignment=ft.MainAxisAlignment.SPACE_EVENLY, controls=[
