@@ -122,7 +122,6 @@ async def main(page: ft.Page):
                 host=ip,
             )
             await remote.async_generate_cert_if_missing()
-
             await asyncio.wait_for(remote.async_connect(), timeout=10.0)
             status_text.value = "Conectado com sucesso!"
             status_text.color = ft.Colors.GREEN
@@ -221,12 +220,7 @@ async def main(page: ft.Page):
                 page.update()
 
     connect_btn = ft.Button(content=ft.Text("Conectar"), icon=ft.Icons.WIFI, on_click=connect_tv)
-    confirm_pin_btn = ft.Button(
-        content=ft.Text("Confirmar PIN"),
-        icon=ft.Icons.CHECK,
-        on_click=confirm_pin,
-        visible=False,
-    )
+    confirm_pin_btn = ft.Button(content=ft.Text("Confirmar PIN"), icon=ft.Icons.CHECK, on_click=confirm_pin, visible=False)
     text_input = ft.TextField(label="Enviar texto para a TV", expand=True, on_submit=send_text)
     send_text_btn = ft.IconButton(icon=ft.Icons.SEND, on_click=send_text)
 
@@ -239,35 +233,22 @@ async def main(page: ft.Page):
             ft.Row(
                 alignment=ft.MainAxisAlignment.SPACE_EVENLY,
                 controls=[
-                    ft.IconButton(
-                        icon=ft.Icons.POWER_SETTINGS_NEW,
-                        icon_color=ft.Colors.RED,
-                        icon_size=32,
-                        on_click=lambda _: send_key("POWER"),
-                    ),
-                    ft.IconButton(
-                        icon=ft.Icons.HOME,
-                        icon_size=32,
-                        on_click=lambda _: send_key("HOME"),
-                    ),
-                    ft.IconButton(
-                        icon=ft.Icons.ARROW_BACK,
-                        icon_size=32,
-                        on_click=lambda _: send_key("BACK"),
-                    ),
+                    ft.IconButton(icon=ft.Icons.POWER_SETTINGS_NEW, icon_color=ft.Colors.RED, icon_size=32, on_click=lambda _: send_key("POWER")),
+                    ft.IconButton(icon=ft.Icons.HOME, icon_size=32, on_click=lambda _: send_key("HOME")),
+                    ft.IconButton(icon=ft.Icons.ARROW_BACK, icon_size=32, on_click=lambda _: send_key("BACK")),
                 ],
             ),
             ft.Column(
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 spacing=5,
                 controls=[
-                    ft.IconButton(
-                        icon=ft.Icons.KEYBOARD_ARROW_UP,
-                        icon_size=40,
-                        on_click=lambda _: send_key("DPAD_UP"),
-                    ),
+                    ft.IconButton(icon=ft.Icons.KEYBOARD_ARROW_UP, icon_size=40, on_click=lambda _: send_key("DPAD_UP")),
                     ft.Row(
                         alignment=ft.MainAxisAlignment.CENTER,
                         spacing=20,
                         controls=[
-                            ft.IconButton(
+                            ft.IconButton(icon=ft.Icons.KEYBOARD_ARROW_LEFT, icon_size=40, on_click=lambda _: send_key("DPAD_LEFT")),
+                            ft.Button(content=ft.Text("OK"), on_click=lambda _: send_key("DPAD_CENTER")),
+                            ft.IconButton(icon=ft.Icons.KEYBOARD_ARROW_RIGHT, icon_size=40, on_click=lambda _: send_key("DPAD_RIGHT")),
+                        ],
+                    ),
