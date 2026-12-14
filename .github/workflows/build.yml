@@ -8,21 +8,19 @@ on:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Build APK
-        id: build
         uses: flet-dev/flet-build-action@v1
         with:
-          target: apk
-          build-number: ${{ github.run_number }}
+          target_platform: apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: app-controle-remoto-apk
-          path: ${{ steps.build.outputs.archive-path }}
-          archive: false
-          if-no-files-found: error
+          path: build/apk/*.apk
